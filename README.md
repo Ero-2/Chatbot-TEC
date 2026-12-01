@@ -1,19 +1,18 @@
 <div align="center">
 
-<img src="src-tauri/icons/icon.png" width="96" alt="TecBot">
+<img src="src-tauri/icons/icon.png" width="88" alt="TecBot">
 
 # TecBot
 
-**Chatbot experto de soporte técnico** — sistema experto basado en reglas, hecho en Rust + Tauri.
+**Chatbot de soporte técnico que entiende lo que le dices, te explica por qué, y usa IA local si tu equipo puede.**
 
 ![Rust](https://img.shields.io/badge/Rust-2021-orange?logo=rust)
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows)
-![IA](https://img.shields.io/badge/IA-simbólica%20(sin%20LLM)-1e3a8a)
+![llama.cpp](https://img.shields.io/badge/llama.cpp-IA%20local-black)
+![Offline](https://img.shields.io/badge/funciona-sin%20internet-16a34a)
 
-<img src="docs/gui.png" width="720" alt="Interfaz de TecBot">
-
-<img src="docs/cli.png" width="440" alt="TecBot CLI"> <img src="docs/installer.png" width="300" alt="Instalador">
+<img src="docs/regla.png" width="760" alt="TecBot">
 
 </div>
 
@@ -21,51 +20,53 @@
 
 ## Contenido
 
-- [¿Qué es?](#qué-es)
+- [Qué hace](#qué-hace)
 - [Instalación](#instalación)
 - [Uso](#uso)
-- [Cómo funciona](#cómo-funciona)
+- [Cómo piensa TecBot](#cómo-piensa-tecbot)
+- [¿Qué IA local puede correr tu equipo?](#qué-ia-local-puede-correr-tu-equipo)
 - [Estructura del proyecto](#estructura-del-proyecto)
-- [Agregar conocimiento](#agregar-conocimiento)
-- [Compilar desde el código](#compilar-desde-el-código)
-- [Limitaciones](#limitaciones)
+- [Compilar](#compilar)
 - [Créditos](#créditos)
 
-## ¿Qué es?
+## Qué hace
 
-TecBot diagnostica problemas comunes de computadoras (internet, lentitud, pantalla, virus, impresora, batería, sonido…) a partir de lo que el usuario escribe, da una solución paso a paso y **explica su razonamiento** con el botón *¿Por qué?*.
+Describes el problema de tu computadora con tus palabras y TecBot te da un diagnóstico paso a paso. Cada respuesta indica **de dónde salió**:
 
-> **No usa ningún modelo de IA entrenado** (ni ChatGPT ni redes neuronales) y funciona **sin internet**. Es un **sistema experto clásico** (IA simbólica): el conocimiento son reglas `SI … ENTONCES …` escritas a mano y el razonamiento es un motor de inferencia programado en Rust.
-
-| | TecBot | Chatbot con LLM |
+| Etiqueta | Qué significa | Ejemplo |
 |---|---|---|
-| Conocimiento | Reglas escritas por el desarrollador | Aprendido de millones de textos |
-| Sin internet | ✅ | Normalmente ❌ |
-| Explica sus respuestas | ✅ regla + hechos | ❌ caja negra |
-| Respuestas consistentes | ✅ | Variables |
-| Entiende frases nuevas | Sólo con palabras clave | ✅ |
+| 📚 **Base de conocimiento** | Una regla del sistema experto coincidió con tus palabras | “mi laptop está **lenta** y se **traba**” |
+| 🧠 **Interpretado** | No había palabras clave; la red neuronal entendió la intención | “no se escucha nada” → Sonido (97 %) |
+| ✨ **IA local** | Problema fuera de la base; lo redacta un LLM en *tu* GPU | “mi mouse hace doble clic solo” |
+
+Y siempre puedes pulsar **¿Por qué esta respuesta?**
+
+<table><tr>
+<td><img src="docs/red.png" alt="Interpretado"></td>
+<td><img src="docs/llm.png" alt="IA local"></td>
+</tr></table>
 
 ## Instalación
 
-### Opción 1 — PowerShell (recomendada)
-
-Instala la app de escritorio **y** el CLI (`tecbot-cli`). No requiere administrador.
+### PowerShell (recomendada)
 
 ```powershell
 irm https://raw.githubusercontent.com/Ero-2/Chatbot-TEC/main/install.ps1 | iex
 ```
 
-### Opción 2 — CMD
+El instalador analiza tu equipo, te dice qué IA local puedes correr, instala TecBot (sin administrador), agrega `tecbot-cli` al PATH y opcionalmente instala **llama.cpp** con el modelo recomendado.
+
+<img src="docs/install_ps1.png" width="600" alt="Instalador PowerShell">
+
+### CMD
 
 ```cmd
 powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Ero-2/Chatbot-TEC/main/install.ps1 | iex"
 ```
 
-o descarga y ejecuta [`install.cmd`](install.cmd).
+### Manual
 
-### Opción 3 — Instalador manual
-
-Descarga `TecBot_1.0.0_x64-setup.exe` desde [Releases](https://github.com/Ero-2/Chatbot-TEC/releases/latest) y ejecútalo (incluye app y CLI). También hay un `tecbot-cli.exe` portable en la misma página.
+Descarga `TecBot_2.0.0_x64-setup.exe` de [Releases](https://github.com/Ero-2/Chatbot-TEC/releases/latest) (incluye app y CLI).
 
 ### Desinstalar
 
@@ -75,181 +76,131 @@ irm https://raw.githubusercontent.com/Ero-2/Chatbot-TEC/main/uninstall.ps1 | iex
 
 ```mermaid
 flowchart LR
-    A[install.ps1] --> B[API de GitHub<br/>releases/latest]
-    B --> C[Descarga TecBot_x64-setup.exe]
-    C --> E[Instalación silenciosa /S<br/>%LOCALAPPDATA%\TecBot]
-    E --> F[Agrega la carpeta<br/>al PATH del usuario]
-    E --> G((App en menú Inicio))
-    F --> H((tecbot-cli en terminal))
+    A[install.ps1] --> B[Analiza CPU · RAM · GPU]
+    B --> C[Califica modelos S…F]
+    C --> D[Descarga release]
+    D --> E[Instala en %LOCALAPPDATA%\TecBot]
+    E --> F[tecbot-cli al PATH]
+    E --> G{¿IA local?}
+    G -- Sí --> H[winget llama.cpp<br/>+ modelo recomendado]
 ```
 
 ## Uso
 
 ### App de escritorio
 
-1. Escribe tu problema (ej. *“mi laptop está lenta y se traba”*) y presiona **Enter**.
-2. Lee el diagnóstico; debajo verás la **regla**, los **hechos** detectados y la **certeza**.
-3. Pulsa **¿Por qué?** para ver la explicación.
-4. O usa los botones de **Temas que conozco** del panel lateral.
+- **Conversación**: escribe o usa las sugerencias / problemas frecuentes del panel izquierdo.
+- **Mi equipo**: hardware detectado, modelos que puedes correr (botón **Usar** para activarlos) y el estado de la calibración.
 
-### CLI
+### Terminal
 
-<img src="docs/cli.png" width="600" alt="tecbot-cli">
-
-```console
-$ tecbot-cli "no tengo internet"
-
-TecBot> Diagnóstico: falla de conectividad.
-1) Reinicia el módem/router (desconéctalo 30 s).
-...
-        [Regla: R2 (Sin internet) | Hechos: internet | Certeza: 50%]
-```
+<img src="docs/cli_equipo.png" width="640" alt="tecbot-cli --equipo">
 
 | Comando | Descripción |
 |---|---|
-| `tecbot-cli` | Chat interactivo (`por qué` explica, `salir` termina) |
+| `tecbot-cli` | Conversación interactiva (`por qué` explica, `salir` termina) |
 | `tecbot-cli "<pregunta>"` | Responde una sola pregunta |
-| `tecbot-cli --temas` | Lista los temas conocidos |
-| `tecbot-cli --help` | Ayuda |
+| `tecbot-cli --equipo` | Dashboard del hardware y calificación de modelos |
+| `tecbot-cli --iniciar-ia` | Inicia llama.cpp con el modelo recomendado |
+| `tecbot-cli --calibrar` | Recalibra la comprensión (algoritmo genético) |
+| `tecbot-cli --temas` | Problemas que conoce |
 
-## Cómo funciona
+## Cómo piensa TecBot
 
-### Arquitectura
+Cada mensaje pasa por una **cascada**: primero lo más confiable y explicable, después lo más flexible.
 
 ```mermaid
-flowchart TB
-    subgraph UI["Interfaz (ui/index.html)"]
-        T[Temas] --- C[Chat] --- I[Caja de texto · Enviar · ¿Por qué?]
-    end
-    subgraph CLI["tecbot-cli (terminal)"]
-        R[Lectura de stdin]
-    end
-    subgraph CORE["Núcleo Rust"]
-        M[main.rs<br/>comandos Tauri + Mutex&lt;Engine&gt;]
-        E[engine.rs<br/>motor de inferencia]
-        K[(knowledge.json<br/>10 reglas)]
-    end
-    UI -- "invoke('preguntar' / 'temas')" --> M
-    M --> E
-    R --> E
-    E --> K
+flowchart TD
+    A([Mensaje]) --> B{¿Pide explicación?}
+    B -- Sí --> X[💡 Explica la última respuesta]
+    B -- No --> C[📚 Sistema experto<br/>hechos vs. reglas SI-ENTONCES]
+    C -->|coincide| R1([Respuesta + regla + hechos])
+    C -->|ninguna| D[🧠 Red neuronal<br/>clasifica la intención]
+    D -->|confianza ≥ 80 %| R2([Respuesta interpretada])
+    D -->|duda| E{✨ ¿IA local activa?}
+    E -- Sí --> R3([LLM con las 2 soluciones<br/>más parecidas como contexto])
+    E -- No --> R4([Pide reformular])
 ```
 
-### Componentes del sistema experto
-
-| Componente | Implementación |
-|---|---|
-| Base de conocimiento | `src-tauri/src/knowledge.json` |
-| Memoria de trabajo (hechos) | `facts()` — normaliza y separa palabras |
-| Motor de inferencia | `ask()` — gana la regla con más condiciones cumplidas |
-| Módulo de explicación | `explain()` — responde “¿por qué?” |
-| Interfaz | `ui/index.html` (app) y `src/bin/tecbot-cli.rs` (terminal) |
-
-### Ciclo de inferencia
+| Pieza | Archivo | Detalle |
+|---|---|---|
+| Sistema experto | `engine.rs`, `knowledge.json` | 10 reglas; certeza = coincidencias/2; módulo de explicación |
+| Red neuronal | `nn.rs`, `training.json` | Perceptrón multicapa desde cero: bolsa de palabras + trigramas (hashing 1024) → ReLU → softmax; SGD + retropropagación; 174 frases |
+| Algoritmo genético | `ga.rs` | Calibra la red **al arrancar**: genes (neuronas, tasa, épocas), población 12, 10 generaciones, torneo, cruce uniforme, mutación 25 %, elitismo 2 |
+| IA local | `llm.rs` | llama.cpp (`:8081`) u Ollama (`:11434`), API OpenAI; RAG simple con las reglas |
+| Hardware | `hw.rs` | WMI + `nvidia-smi`; tokens/s ≈ ancho de banda ÷ tamaño |
 
 ```mermaid
 sequenceDiagram
     actor U as Usuario
     participant UI as Interfaz
-    participant M as main.rs
-    participant E as Engine
-    participant K as knowledge.json
-    U->>UI: "Mi laptop está MUY lenta y se traba"
-    UI->>M: invoke("preguntar", msg)
-    M->>E: ask(msg)
-    E->>E: facts() → [mi, laptop, esta, muy, lenta, y, se, traba]
-    E->>K: evaluar cada regla
-    K-->>E: R3 coincide con {lenta, traba} = 2 pts
-    E-->>M: Reply{R3, hechos, certeza 100%}
-    M-->>UI: JSON
-    UI-->>U: Diagnóstico + metadatos
-    U->>UI: ¿Por qué?
-    UI->>M: invoke("preguntar", "¿Por qué?")
-    M->>E: explain()
-    E-->>UI: "Se activó R3 porque detecté: lenta, traba"
+    participant E as engine.rs
+    participant N as Red neuronal
+    participant L as llama.cpp
+    U->>UI: "mi mouse hace doble clic solo"
+    UI->>E: invoke("preguntar")
+    E->>E: reglas → sin coincidencias
+    E->>N: clasificar
+    N-->>E: confianza < 80 %
+    E->>L: pregunta + 2 soluciones parecidas
+    L-->>E: pasos de solución
+    E-->>UI: ✨ IA local · Llama 3.2 3B
 ```
 
-### Algoritmo de decisión
+<img src="docs/cli_calibrar.png" width="640" alt="Calibración genética">
 
-```mermaid
-flowchart TD
-    A([Mensaje]) --> B[Minúsculas, sin acentos ni signos]
-    B --> C[Separar en hechos]
-    C --> D{¿Contiene 'porque'?}
-    D -- Sí --> X[explain: regla y hechos de la última respuesta]
-    D -- No --> E[Contar coincidencias por regla]
-    E --> F{¿Máximo > 0?}
-    F -- No --> G[Pedir reformular]
-    F -- Sí --> H[Disparar regla ganadora<br/>certeza = mín coincidencias/2, 1]
-    H --> I([Respuesta + guardar para explicar])
-```
+## ¿Qué IA local puede correr tu equipo?
 
-### Base de conocimiento
+Inspirado en [canirun.ai](https://canirun.ai): cada modelo GGUF (Q4_K_M) recibe una calificación según tu VRAM/RAM.
 
-| Regla | Tema | Palabras clave |
-|---|---|---|
-| R1 | Saludo | hola, buenas, buenos, saludos, hey |
-| R2 | Sin internet | internet, wifi, red, conexion, conecta, navegar |
-| R3 | Equipo lento | lenta, lento, tarda, traba, congela, lentitud |
-| R4 | No enciende | enciende, prende, arranca, muerta, energia |
-| R5 | Pantalla | pantalla, monitor, imagen, negra, azul, parpadea |
-| R6 | Virus | virus, malware, publicidad, anuncios, hackeo, raro, sospechoso |
-| R7 | Impresora | impresora, imprime, imprimir, papel, tinta |
-| R8 | Batería | bateria, carga, cargador, dura |
-| R9 | Sonido | sonido, audio, bocinas, audifonos, escucho, volumen |
-| R10 | Despedida | adios, gracias, bye, luego |
+| Calificación | Significado |
+|---|---|
+| **S · A · B** | Corre bien (≥ 10 tokens/s) |
+| **C · D** | Corre justo (lento) |
+| **F** | No cabe en memoria |
+
+<img src="docs/equipo.png" width="760" alt="Mi equipo">
 
 ## Estructura del proyecto
 
 ```
-TecBot/
-├── install.ps1 / install.cmd / uninstall.ps1   Scripts de instalación
+Chatbot-TEC/
+├── install.ps1 · install.cmd · uninstall.ps1   Instalación
 ├── docs/                                       Documentación (PDF) y capturas
-├── ui/index.html                               Interfaz gráfica
-└── src-tauri/
-    ├── Cargo.toml                              Dependencias (tauri, serde, serde_json)
-    ├── tauri.conf.json                         Ventana, ícono, instalador NSIS
-    ├── capabilities/default.json               Permisos
-    └── src/
-        ├── main.rs                             App de escritorio (comandos Tauri)
-        ├── engine.rs                           Motor de inferencia + explicación + pruebas
-        ├── knowledge.json                      Base de conocimiento
-        └── bin/tecbot-cli.rs                   Versión de terminal
+├── ui/index.html                               Interfaz
+└── src-tauri/src/
+    ├── main.rs          App: comandos Tauri + calibración en segundo plano
+    ├── engine.rs        Cascada reglas → red → LLM + explicación + pruebas
+    ├── nn.rs            Red neuronal
+    ├── ga.rs            Algoritmo genético
+    ├── hw.rs            Detector de hardware y calificación de modelos
+    ├── llm.rs           Cliente llama.cpp / Ollama
+    ├── knowledge.json   Reglas
+    ├── training.json    Frases de entrenamiento
+    └── bin/tecbot-cli.rs  Terminal (comfy-table · owo-colors · indicatif)
 ```
 
-## Agregar conocimiento
+## Compilar
 
-Agrega una regla a `src-tauri/src/knowledge.json` (palabras en minúsculas y sin acentos) y recompila; el tema aparece solo en el panel lateral:
-
-```json
-{"id":"R11","tema":"Teclado","si":["teclado","teclas","tecla"],"entonces":"Diagnóstico: falla de teclado.\n1) Revisa la conexión USB..."}
-```
-
-## Compilar desde el código
-
-<img src="docs/cargo_test.png" width="600" alt="cargo test">
-
-Requisitos: [Rust](https://rustup.rs), Microsoft C++ Build Tools, Node.js (sólo para el empaquetador).
+Requisitos: [Rust](https://rustup.rs), Microsoft C++ Build Tools, Node.js (sólo para empaquetar).
 
 ```powershell
 cd src-tauri
-cargo test                          # pruebas del motor
-cargo run                           # app en modo desarrollo
-cargo run --bin tecbot-cli          # versión de terminal
-npx @tauri-apps/cli@2 build         # instalador → target/release/bundle/nsis/
+cargo test                       # 6 pruebas
+cargo run                        # app
+cargo run --bin tecbot-cli       # terminal
+npx @tauri-apps/cli@2 build      # instalador → target/release/bundle/nsis/
 ```
 
-## Limitaciones
+IA local (opcional):
 
-- Reconoce sólo palabras clave exactas; no entiende sinónimos no registrados.
-- Si un mensaje empata dos reglas (ej. *“la pantalla no enciende”*), elige sólo una.
-- Un problema por mensaje, sin preguntas de seguimiento.
-
-**Trabajo futuro:** clasificador con red neuronal o LLM local, ajuste de pesos con algoritmos genéticos, diálogo con encadenamiento hacia atrás.
+```powershell
+winget install ggml.llamacpp
+llama-server -hf bartowski/Llama-3.2-3B-Instruct-GGUF:Q4_K_M --port 8081 -ngl 99
+```
 
 ## Créditos
 
-Proyecto de la materia **Inteligencia Artificial**.
-Alumno: **Erick Emanuel García Rosales** · Docente: **Homero Zertuche** · Diciembre 2026.
+Proyecto de **Inteligencia Artificial** · Alumno: **Erick Emanuel García Rosales** · Docente: **Homero Zertuche** · Diciembre 2026
 
 📄 Documentación completa: [`docs/Documentacion_TecBot.pdf`](docs/Documentacion_TecBot.pdf)
