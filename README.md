@@ -48,41 +48,38 @@ Y siempre puedes pulsar **¿Por qué esta respuesta?**
 
 ## Instalación
 
-### PowerShell (recomendada)
+Requisitos: Windows 10/11 y [Git](https://git-scm.com).
 
 ```powershell
-irm https://raw.githubusercontent.com/Ero-2/Chatbot-TEC/main/install.ps1 | iex
+git clone https://github.com/Ero-2/Chatbot-TEC
+cd Chatbot-TEC
+.\install.cmd
 ```
 
-El instalador analiza tu equipo, te dice qué IA local puedes correr, instala TecBot (sin administrador), agrega `tecbot-cli` al PATH y opcionalmente instala **llama.cpp** con el modelo recomendado.
+`install.cmd` ejecuta `install.ps1`, que:
 
-<img src="docs/install_ps1.png" width="600" alt="Instalador PowerShell">
+1. **Analiza tu equipo** (CPU, RAM, GPU) y califica qué IA local puedes correr.
+2. **Instala TecBot** con el instalador incluido en `installer/` (sin permisos de administrador) y agrega `tecbot-cli` al PATH.
+3. **Opcional:** instala llama.cpp con winget e inicia el modelo recomendado (omítelo con `.\install.cmd -SinIA`).
 
-### CMD
+<img src="docs/install_ps1.png" width="600" alt="Instalador">
 
-```cmd
-powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Ero-2/Chatbot-TEC/main/install.ps1 | iex"
-```
-
-### Manual
-
-Descarga `TecBot_2.0.0_x64-setup.exe` de [Releases](https://github.com/Ero-2/Chatbot-TEC/releases/latest) (incluye app y CLI).
+También puedes ejecutar directamente `installer\TecBot_2.0.0_x64-setup.exe`.
 
 ### Desinstalar
 
 ```powershell
-irm https://raw.githubusercontent.com/Ero-2/Chatbot-TEC/main/uninstall.ps1 | iex
+powershell -ExecutionPolicy Bypass -File uninstall.ps1
 ```
 
 ```mermaid
 flowchart LR
-    A[install.ps1] --> B[Analiza CPU · RAM · GPU]
-    B --> C[Califica modelos S…F]
-    C --> D[Descarga release]
-    D --> E[Instala en %LOCALAPPDATA%\TecBot]
-    E --> F[tecbot-cli al PATH]
-    E --> G{¿IA local?}
-    G -- Sí --> H[winget llama.cpp<br/>+ modelo recomendado]
+    A[git clone] --> B[install.cmd]
+    B --> C[Analiza CPU · RAM · GPU<br/>califica modelos S…F]
+    C --> D[installer/TecBot_setup.exe /S<br/>%LOCALAPPDATA%\TecBot]
+    D --> E[tecbot-cli al PATH]
+    E --> F{¿IA local?}
+    F -- Sí --> G[winget llama.cpp<br/>+ modelo recomendado]
 ```
 
 ## Uso
@@ -165,7 +162,8 @@ Inspirado en [canirun.ai](https://canirun.ai): cada modelo GGUF (Q4_K_M) recibe 
 
 ```
 Chatbot-TEC/
-├── install.ps1 · install.cmd · uninstall.ps1   Instalación
+├── install.cmd · install.ps1 · uninstall.ps1   Instalación
+├── installer/TecBot_2.0.0_x64-setup.exe        Instalador NSIS
 ├── docs/                                       Documentación (PDF) y capturas
 ├── ui/index.html                               Interfaz
 └── src-tauri/src/
