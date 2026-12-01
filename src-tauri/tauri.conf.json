@@ -1,12 +1,12 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "TecBot",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "identifier": "mx.edu.ia.tecbot",
   "build": { "frontendDist": "../ui" },
   "app": {
     "withGlobalTauri": true,
-    "windows": [{ "title": "TecBot - Asistente experto de soporte técnico", "width": 900, "height": 680 }],
+    "windows": [{ "title": "TecBot - Asistente experto de soporte técnico", "width": 1040, "height": 740 }],
     "security": { "csp": null }
   },
   "bundle": {

@@ -5,83 +5,275 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TecBot</title>
 <style>
+  :root { --azul: #2563eb; --marino: #172554; --borde: #e2e8f0; --suave: #64748b; --fondo: #f8fafc; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Segoe UI", sans-serif; display: grid; grid-template-columns: 220px 1fr; height: 100vh; background: #f1f5f9; color: #0f172a; }
-  aside { background: #1e3a8a; color: #fff; padding: 18px; }
-  aside h1 { font-size: 22px; margin: 0 0 4px; }
-  aside p { font-size: 12px; opacity: .8; margin: 0 0 18px; }
-  aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; opacity: .7; }
-  #temas button { display: block; width: 100%; margin: 4px 0; padding: 7px 10px; border: 0; border-radius: 6px; background: #2563eb; color: #fff; text-align: left; cursor: pointer; }
-  #temas button:hover { background: #3b82f6; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; display: grid; grid-template-columns: 240px 1fr; height: 100vh; background: var(--fondo); color: #0f172a; }
+  button { font-family: inherit; }
+
+  /* Barra lateral */
+  aside { background: var(--marino); color: #e2e8f0; padding: 20px 16px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+  .marca { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .marca .logo { width: 40px; height: 40px; border-radius: 12px; background: var(--azul); display: grid; place-items: center; font-size: 22px; }
+  .marca b { font-size: 20px; color: #fff; display: block; }
+  .marca span { font-size: 12px; opacity: .7; }
+  aside h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .55; margin: 14px 4px 4px; }
+  .tema { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: #e2e8f0; text-align: left; cursor: pointer; font-size: 14px; }
+  .tema:hover { background: rgba(255,255,255,.08); }
+  .equipo { margin-top: auto; background: rgba(255,255,255,.06); border-radius: 10px; padding: 12px; font-size: 12px; line-height: 1.7; }
+  .equipo div { display: flex; gap: 6px; }
+  .ok { color: #4ade80; } .warn { color: #fbbf24; } .off { color: #94a3b8; }
+
+  /* Encabezado */
   main { display: flex; flex-direction: column; min-height: 0; }
-  header { padding: 14px 20px; background: #fff; border-bottom: 1px solid #e2e8f0; font-weight: 600; }
-  header small { font-weight: 400; color: #16a34a; margin-left: 8px; }
-  #chat { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
-  .msg { max-width: 75%; padding: 10px 14px; border-radius: 12px; white-space: pre-wrap; line-height: 1.4; }
-  .user { align-self: flex-end; background: #2563eb; color: #fff; }
-  .bot { align-self: flex-start; background: #fff; border: 1px solid #e2e8f0; }
-  .meta { display: block; margin-top: 6px; font-size: 11px; color: #64748b; }
-  form { display: flex; gap: 8px; padding: 14px 20px; background: #fff; border-top: 1px solid #e2e8f0; }
-  input { flex: 1; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; }
-  form button { padding: 10px 18px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-size: 15px; cursor: pointer; }
-  #porque { background: #64748b; }
+  header { display: flex; align-items: center; gap: 4px; padding: 0 20px; background: #fff; border-bottom: 1px solid var(--borde); }
+  header button { border: 0; background: none; padding: 16px 14px; font-size: 14px; cursor: pointer; color: var(--suave); border-bottom: 3px solid transparent; }
+  header button.on { color: var(--marino); font-weight: 600; border-color: var(--azul); }
+  .chip-estado { margin-left: auto; font-size: 12px; padding: 5px 10px; border-radius: 20px; background: #f1f5f9; color: var(--suave); }
+  .tab { display: none; flex: 1; min-height: 0; }
+  .tab.on { display: flex; flex-direction: column; }
+
+  /* Chat */
+  #chat { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+  .fila-msg { display: flex; gap: 10px; align-items: flex-start; max-width: 80%; }
+  .fila-msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 16px; background: #dbeafe; }
+  .user .avatar { background: #e2e8f0; }
+  .burbuja { padding: 11px 15px; border-radius: 14px; white-space: pre-wrap; line-height: 1.5; background: #fff; border: 1px solid var(--borde); box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .user .burbuja { background: var(--azul); color: #fff; border: 0; }
+  .origen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--borde); font-size: 12px; color: var(--suave); white-space: normal; }
+  .etiqueta { padding: 2px 8px; border-radius: 10px; font-weight: 600; font-size: 11px; }
+  .e-Regla { background: #dbeafe; color: #1d4ed8; } .e-Red { background: #f3e8ff; color: #7e22ce; } .e-LLM { background: #ffedd5; color: #c2410c; } .e-Explicación, .e-Ninguna { background: #f1f5f9; color: #475569; }
+  .por-que { margin-left: auto; border: 0; background: none; color: var(--azul); cursor: pointer; font-size: 12px; padding: 0; }
+  .por-que:hover { text-decoration: underline; }
+  .escribiendo span { display: inline-block; width: 7px; height: 7px; margin: 0 2px; border-radius: 50%; background: #94a3b8; animation: rebote 1s infinite; }
+  .escribiendo span:nth-child(2) { animation-delay: .15s; } .escribiendo span:nth-child(3) { animation-delay: .3s; }
+  @keyframes rebote { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
+  .bienvenida { align-self: center; text-align: center; max-width: 560px; margin: auto 0; color: var(--suave); }
+  .bienvenida h3 { color: #0f172a; font-size: 22px; margin: 8px 0; }
+  .sugerencias { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+  .sugerencias button { border: 1px solid var(--borde); background: #fff; border-radius: 20px; padding: 8px 14px; cursor: pointer; font-size: 13px; color: #334155; }
+  .sugerencias button:hover { border-color: var(--azul); color: var(--azul); }
+  form { display: flex; gap: 10px; padding: 16px 24px; background: #fff; border-top: 1px solid var(--borde); }
+  input { flex: 1; padding: 12px 16px; border: 1px solid #cbd5e1; border-radius: 24px; font-size: 15px; outline: none; }
+  input:focus { border-color: var(--azul); box-shadow: 0 0 0 3px #dbeafe; }
+  .btn { padding: 10px 20px; border: 0; border-radius: 24px; background: var(--azul); color: #fff; font-size: 14px; cursor: pointer; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.sec { background: #fff; color: var(--azul); border: 1px solid var(--azul); padding: 5px 12px; font-size: 12px; }
+
+  /* Mi equipo */
+  .panel { overflow-y: auto; padding: 24px; gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .card { background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 14px 16px; }
+  .card h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+  .card .valor { font-size: 15px; font-weight: 600; }
+  .barra { height: 8px; background: #e2e8f0; border-radius: 4px; margin-top: 10px; overflow: hidden; }
+  .barra i { display: block; height: 100%; background: linear-gradient(90deg, #22c55e, var(--azul)); }
+  .veredicto { display: flex; gap: 14px; align-items: center; background: linear-gradient(135deg, #eff6ff, #f0fdf4); border: 1px solid #bfdbfe; border-radius: 12px; padding: 16px; }
+  .veredicto .grande { font-size: 34px; }
+  .veredicto p { margin: 2px 0; color: #334155; font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 9px 12px; border-bottom: 1px solid var(--borde); text-align: left; }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); }
+  tr.rec td { background: #eff6ff; }
+  .grado { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; font-weight: 700; color: #fff; }
+  .g-S { background: #16a34a; } .g-A { background: #22c55e; } .g-B { background: #84cc16; } .g-C { background: #eab308; } .g-D { background: #f97316; } .g-F { background: #dc2626; }
+  .leyenda { font-size: 12px; color: var(--suave); display: flex; gap: 14px; margin-top: 8px; }
+  .chispa { display: flex; align-items: flex-end; gap: 3px; height: 36px; }
+  .chispa i { flex: 1; background: #a78bfa; border-radius: 2px 2px 0 0; min-height: 2px; }
+  .muted { color: var(--suave); font-size: 13px; }
 </style>
 </head>
 <body>
 <aside>
-  <h1>🤖 TecBot</h1>
-  <p>Sistema experto de soporte técnico</p>
-  <h2>Temas que conozco</h2>
+  <div class="marca"><div class="logo">🤖</div><div><b>TecBot</b><span>Soporte técnico inteligente</span></div></div>
+  <h2>Problemas frecuentes</h2>
   <div id="temas"></div>
+  <div class="equipo" id="mini">
+    <div><span class="ok">●</span> Base de conocimiento lista</div>
+    <div id="mini-cal"><span class="warn">●</span> Calibrando comprensión…</div>
+    <div id="mini-llm"><span class="off">●</span> IA local: buscando…</div>
+  </div>
 </aside>
 <main>
-  <header>Conversación <small>● en línea</small></header>
-  <div id="chat"></div>
-  <form id="f">
-    <input id="txt" placeholder="Describe tu problema, ej. mi laptop está lenta..." autocomplete="off" autofocus>
-    <button>Enviar</button>
-    <button type="button" id="porque" title="Explica la última conclusión">¿Por qué?</button>
-  </form>
+  <header>
+    <button class="on" data-tab="t-chat">💬 Conversación</button>
+    <button data-tab="t-eq">🖥️ Mi equipo</button>
+    <span class="chip-estado" id="chip">Detectando equipo…</span>
+  </header>
+
+  <section id="t-chat" class="tab on">
+    <div id="chat">
+      <div class="bienvenida" id="bienvenida">
+        <div style="font-size:42px">🤖</div>
+        <h3>¿Qué le pasa a tu computadora?</h3>
+        Descríbelo con tus palabras. Busco la solución en mi base de conocimiento, interpreto frases que no conozco
+        y, si tu equipo tiene la potencia, uso una IA que corre en tu propia computadora.
+        <div class="sugerencias" id="sugerencias"></div>
+      </div>
+    </div>
+    <form id="f">
+      <input id="txt" placeholder="Ej. mi compu va muy despacio desde ayer…" autocomplete="off" autofocus>
+      <button class="btn" id="enviar">Enviar</button>
+    </form>
+  </section>
+
+  <section id="t-eq" class="tab panel">
+    <div class="grid3" id="cards"></div>
+    <div class="veredicto" id="veredicto"><div class="grande">⏳</div><div><b>Analizando tu equipo…</b></div></div>
+    <div class="card">
+      <h4>¿Qué IA local puede usar tu equipo?</h4>
+      <table><thead><tr><th>Calif.</th><th>Modelo</th><th>Memoria</th><th>Velocidad estimada</th><th>Dónde corre</th><th></th></tr></thead><tbody id="modelos"></tbody></table>
+      <div class="leyenda"><span><b class="ok">S·A·B</b> corre bien</span><span><b class="warn">C·D</b> corre justo</span><span><b style="color:#dc2626">F</b> demasiado pesado</span><span>Modelos cuantizados Q4_K_M · se ejecutan con llama.cpp</span></div>
+    </div>
+    <div class="card">
+      <h4>Comprensión de frases nuevas</h4>
+      <div id="calib" class="muted">Calibrando…</div>
+    </div>
+  </section>
 </main>
 <script>
-const chat = document.getElementById('chat');
-const tauri = window.__TAURI__;
-// Sin Tauri (vista en navegador) se usa una respuesta de demostración para poder previsualizar la interfaz.
-const call = (cmd, args) => tauri ? tauri.core.invoke(cmd, args) : Promise.resolve(demo(cmd, args));
+const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+const $ = id => document.getElementById(id);
+const chat = $('chat');
+const ICONOS = { 'Saludo': '👋', 'Sin internet': '📶', 'Equipo lento': '🐢', 'No enciende': '🔌', 'Pantalla': '🖥️', 'Virus': '🛡️', 'Impresora': '🖨️', 'Batería': '🔋', 'Sonido': '🔊', 'Despedida': '👋' };
+let modeloActivo = null, ultimoPorQue = null;
 
-function add(text, who, meta) {
-  const d = document.createElement('div');
-  d.className = 'msg ' + who;
-  d.textContent = text;
-  if (meta) { const m = document.createElement('span'); m.className = 'meta'; m.textContent = meta; d.appendChild(m); }
-  chat.appendChild(d);
+document.querySelectorAll('header button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('header button, .tab').forEach(e => e.classList.remove('on'));
+  b.classList.add('on'); $(b.dataset.tab).classList.add('on');
+});
+
+// ---------- Conversación ----------
+function burbuja(quien, contenido) {
+  $('bienvenida')?.remove();
+  const fila = document.createElement('div');
+  fila.className = 'fila-msg ' + quien;
+  fila.innerHTML = `<div class="avatar">${quien === 'user' ? '🙂' : '🤖'}</div><div class="burbuja"></div>`;
+  const b = fila.lastChild;
+  typeof contenido === 'string' ? b.textContent = contenido : b.append(contenido);
+  chat.appendChild(fila);
+  chat.scrollTop = chat.scrollHeight;
+  return b;
+}
+
+// Explica de dónde salió la respuesta, en lenguaje de usuario.
+function origen(r) {
+  const o = document.createElement('div');
+  o.className = 'origen';
+  const pct = Math.round(r.certeza * 100);
+  const tema = (r.regla || '').replace(/^R\d+ \((.*)\)$/, '$1');
+  const txt = {
+    'Regla': ['📚 Base de conocimiento', `Detecté: ${r.hechos.join(', ')} · regla ${r.regla}`],
+    'Red neuronal': ['🧠 Interpretado', `Entendí que tu problema es “${tema}” (${pct}% de confianza)`],
+    'LLM': ['✨ IA local', `Redactado en tu equipo por ${nombreModelo(r.regla.split(' · ')[1])}`],
+    'Explicación': ['💡 Explicación', ''],
+    'Ninguna': ['❔ Sin coincidencias', 'Intenta describirlo de otra forma'],
+  }[r.fuente];
+  o.innerHTML = `<span class="etiqueta e-${r.fuente.split(' ')[0]}">${txt[0]}</span><span></span>`;
+  o.children[1].textContent = txt[1];
+  if (['Regla', 'Red neuronal', 'LLM'].includes(r.fuente)) {
+    ultimoPorQue?.remove();
+    const p = document.createElement('button');
+    p.className = 'por-que'; p.textContent = '¿Por qué esta respuesta?';
+    p.onclick = () => { p.remove(); enviar('¿Por qué?'); };
+    o.append(p); ultimoPorQue = p;
+  }
+  return o;
+}
+
+async function enviar(texto) {
+  if (!texto.trim()) return;
+  burbuja('user', texto);
+  const espera = burbuja('bot', '');
+  espera.innerHTML = '<span class="escribiendo"><span></span><span></span><span></span></span>';
+  $('enviar').disabled = true;
+  try {
+    const r = await invoke('preguntar', { msg: texto });
+    espera.textContent = r.texto;
+    espera.append(origen(r));
+    if (r.fuente === 'LLM') marcarLlm(r.regla.split(' · ')[1]);
+  } catch (e) { espera.textContent = 'Ocurrió un error: ' + e; }
+  $('enviar').disabled = false;
   chat.scrollTop = chat.scrollHeight;
 }
 
-async function send(text) {
-  if (!text.trim()) return;
-  add(text, 'user');
-  const r = await call('preguntar', { msg: text });
-  const meta = r.regla ? `Regla: ${r.regla}` + (r.hechos.length ? ` · Hechos: ${r.hechos.join(', ')} · Certeza: ${Math.round(r.certeza * 100)}%` : '') : '';
-  add(r.texto, 'bot', meta);
-}
-
-document.getElementById('f').onsubmit = e => { e.preventDefault(); const t = txt.value; txt.value = ''; send(t); };
-document.getElementById('porque').onclick = () => send('¿Por qué?');
-
-call('temas').then(ts => ts.forEach(t => {
+$('f').onsubmit = e => { e.preventDefault(); const t = $('txt').value; $('txt').value = ''; enviar(t); };
+['Mi laptop está muy lenta', 'No tengo internet', 'Se ve todo negro', 'Mi mouse hace doble clic solo'].forEach(s => {
+  const b = document.createElement('button'); b.textContent = s; b.onclick = () => enviar(s); $('sugerencias').append(b);
+});
+invoke('temas').then(ts => ts.filter(t => !['Saludo', 'Despedida'].includes(t)).forEach(t => {
   const b = document.createElement('button');
-  b.textContent = t;
-  b.onclick = () => send(t);
-  document.getElementById('temas').appendChild(b);
+  b.className = 'tema'; b.innerHTML = `<span>${ICONOS[t] || '•'}</span>${t}`;
+  b.onclick = () => { document.querySelector('[data-tab=t-chat]').click(); enviar(t); };
+  $('temas').appendChild(b);
 }));
-add('¡Hola! Soy TecBot. Describe el problema de tu computadora y te daré un diagnóstico paso a paso.', 'bot');
 
-function demo(cmd) {
-  if (cmd === 'temas') return ['Saludo', 'Sin internet', 'Equipo lento', 'No enciende', 'Pantalla', 'Virus', 'Impresora', 'Batería', 'Sonido', 'Despedida'];
-  return { texto: 'Diagnóstico: bajo rendimiento.\n1) Abre el Administrador de tareas (Ctrl+Shift+Esc) y cierra procesos con alto uso de CPU/memoria.\n2) Desactiva programas de inicio innecesarios.\n3) Libera espacio en disco.', regla: 'R3 (Equipo lento)', hechos: ['lenta', 'traba'], certeza: 1 };
+// ---------- Mi equipo ----------
+let catalogo = [];
+const nombreModelo = repo => (catalogo.find(m => m.repo === repo) || {}).nombre || repo;
+
+function marcarLlm(repo) {
+  modeloActivo = repo || null;
+  $('mini-llm').innerHTML = repo ? `<span class="ok">●</span> IA local: ${nombreModelo(repo)}` : '<span class="off">●</span> IA local apagada';
 }
-if (!tauri && location.hash === '#demo') send('Mi laptop está muy lenta y se traba');
+
+async function detectar() {
+  const s = await invoke('estado_ia');
+  const h = s.hardware, r = s.recomendacion;
+  catalogo = r.modelos;
+  const gpu = h.gpus.find(g => g.dedicada) || h.gpus[0];
+  const vram = gpu && gpu.dedicada ? gpu.vram_gb : 0;
+  $('cards').innerHTML = `
+    <div class="card"><h4>Procesador</h4><div class="valor">${h.cpu}</div><div class="muted">${h.hilos} hilos</div></div>
+    <div class="card"><h4>Memoria RAM</h4><div class="valor">${h.ram_gb.toFixed(1)} GB</div><div class="barra"><i style="width:${Math.min(100, h.ram_gb / 64 * 100)}%"></i></div></div>
+    <div class="card"><h4>Tarjeta gráfica</h4><div class="valor">${gpu ? gpu.nombre : 'No detectada'}</div><div class="muted">${vram ? vram.toFixed(1) + ' GB de VRAM' : 'Sin VRAM dedicada'}</div><div class="barra"><i style="width:${Math.min(100, vram / 24 * 100)}%"></i></div></div>`;
+  const icono = ['', '📚', '💻', '🚀'][r.nivel];
+  const recom = r.modelo ? r.modelo.nombre : null;
+  $('veredicto').innerHTML = `<div class="grande">${icono}</div><div>
+    <b>${['', 'Tu equipo usa la base de conocimiento y la interpretación de frases.', 'Tu equipo puede correr una IA local pequeña en el procesador.', 'Tu equipo puede correr una IA local en la tarjeta gráfica.'][r.nivel]}</b>
+    <p>${recom ? `Recomendado: <b>${recom}</b> (${r.usar_gpu ? 'GPU' : 'CPU'}).` : 'No hay memoria suficiente para un modelo de lenguaje local.'}
+    ${s.llm ? ` Activo ahora: <b>${nombreModelo(s.llm.modelo)}</b> con ${s.llm.servidor}.` : s.llama_instalado ? ' llama.cpp está instalado; elige un modelo abajo para activarlo.' : ' Instala llama.cpp con <code>winget install ggml.llamacpp</code> para activarla.'}</p></div>`;
+  $('modelos').innerHTML = r.modelos.map((m, i) => {
+    const activo = s.llm && s.llm.modelo === m.repo;
+    const accion = activo ? '<span class="ok">● En uso</span>'
+      : (!s.llm && s.llama_instalado && m.veredicto !== 'No') ? `<button class="btn sec" data-i="${i}">Usar</button>` : '';
+    return `<tr class="${m.nombre === recom ? 'rec' : ''}"><td><span class="grado g-${m.grado}">${m.grado}</span></td>
+      <td><b>${m.nombre}</b>${m.nombre === recom ? ' ⭐' : ''}<div class="muted">${m.parametros} parámetros</div></td>
+      <td>${m.necesita_gb.toFixed(1)} GB</td><td>${m.veredicto === 'No' ? '—' : '~' + Math.round(m.tokens_s) + ' tokens/s'}</td>
+      <td>${{ GPU: 'Tarjeta gráfica', CPU: 'Procesador', No: 'No cabe' }[m.veredicto]}</td><td>${accion}</td></tr>`;
+  }).join('');
+  document.querySelectorAll('#modelos button').forEach(b => b.onclick = async () => {
+    const m = r.modelos[b.dataset.i];
+    b.disabled = true; b.textContent = 'Iniciando…';
+    try { await invoke('iniciar_llm', { repo: m.repo, gpu: m.veredicto === 'GPU' }); b.textContent = 'Descargando/cargando…'; setTimeout(detectar, 15000); }
+    catch (e) { b.textContent = 'Error'; alert(e); }
+  });
+  $('chip').textContent = `${icono} ${gpu && gpu.dedicada ? gpu.nombre.replace(/NVIDIA GeForce |AMD Radeon /, '') : 'CPU'} · ${h.ram_gb.toFixed(0)} GB RAM`;
+  marcarLlm(s.llm && s.llm.modelo);
+}
+detectar();
+
+// Calibración automática: el algoritmo genético ajusta la red neuronal al arrancar.
+const rondas = [];
+function pintarCalibracion(r) {
+  // Escala relativa (mín→máx) para que se note la mejora entre rondas.
+  const vals = rondas.map(g => g.mejor), lo = Math.min(...vals) - 0.01, hi = Math.max(...vals);
+  const barras = rondas.map(g => `<i style="height:${15 + (g.mejor - lo) / (hi - lo || 1) * 85}%" title="Ronda ${g.gen}: ${(g.mejor * 100).toFixed(1)}%"></i>`).join('');
+  $('calib').innerHTML = r
+    ? `TecBot ajustó automáticamente cómo interpreta las frases que no tiene en su base: probó <b>${r.poblacion * r.generaciones.length} configuraciones</b>
+       en ${r.generaciones.length} rondas y eligió la mejor (${r.mejor.hidden} neuronas). Reconoce correctamente el <b>${Math.round(r.precision_validacion * 100)}%</b>
+       de frases que nunca había visto; cuando no está seguro, le pasa la pregunta a la IA local.
+       <div class="chispa" style="margin-top:10px">${barras}</div>
+       <div class="muted" style="font-size:11px">Mejor resultado por ronda: ${(vals[0] * 100).toFixed(1)}% → ${(vals[vals.length - 1] * 100).toFixed(1)}%</div>
+       <div style="margin-top:10px"><button class="btn sec" id="recal">Volver a calibrar</button></div>`
+    : `Calibrando… ronda ${rondas.length} de 10<div class="chispa" style="margin-top:10px">${barras}</div>`;
+  $('mini-cal').innerHTML = r ? `<span class="ok">●</span> Comprensión calibrada (${Math.round(r.precision_validacion * 100)}%)` : `<span class="warn">●</span> Calibrando comprensión… ${rondas.length}/10`;
+  if ($('recal')) $('recal').onclick = () => { rondas.length = 0; pintarCalibracion(null); invoke('recalibrar'); };
+}
+listen('calibrando', e => { rondas.push(e.payload); pintarCalibracion(null); });
+listen('calibrado', e => pintarCalibracion(e.payload));
+invoke('calibracion').then(r => { if (r) { rondas.push(...r.generaciones); pintarCalibracion(r); } });
 </script>
 </body>
 </html>
