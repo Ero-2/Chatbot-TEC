@@ -1,5 +1,5 @@
-# Desinstala TecBot (app + CLI).
-# Uso:  irm https://raw.githubusercontent.com/Ero-2/Chatbot-TEC/main/uninstall.ps1 | iex
+﻿# Desinstala TecBot (app + CLI).
+# Uso (dentro del repositorio):  powershell -ExecutionPolicy Bypass -File uninstall.ps1
 $ErrorActionPreference = 'Stop'
 $dir = Join-Path $env:LOCALAPPDATA 'TecBot'
 $un  = Join-Path $dir 'uninstall.exe'

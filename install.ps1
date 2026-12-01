@@ -1,6 +1,10 @@
-# Instalador de TecBot: analiza tu equipo (estilo canirun.ai), instala la app + CLI
+﻿# Instalador de TecBot: analiza tu equipo (estilo canirun.ai), instala la app + CLI
 # y opcionalmente prepara la IA local con llama.cpp.
-# Uso:  irm https://raw.githubusercontent.com/Ero-2/Chatbot-TEC/main/install.ps1 | iex
+# Uso:  git clone https://github.com/Ero-2/Chatbot-TEC
+#       cd Chatbot-TEC
+#       .\install.cmd          (o: powershell -ExecutionPolicy Bypass -File install.ps1)
+# -SinIA omite la pregunta de instalar llama.cpp.
+param([switch]$SinIA)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -130,28 +134,27 @@ if ($rec) {
     Write-Host '  >> Tu equipo usara la base de conocimiento y la interpretacion de frases (sin IA local).' -ForegroundColor Yellow
 }
 
-Paso 2 'Descargando e instalando TecBot'
-$rel = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest" -Headers @{ 'User-Agent' = 'tecbot-installer' }
-$setup = $rel.assets | Where-Object name -like '*setup.exe' | Select-Object -First 1
-if (-not $setup) { throw "No se encontro el instalador en la release $($rel.tag_name)." }
-$tmp = Join-Path $env:TEMP $setup.name
-Write-Host "  Descargando $($setup.name) ($([math]::Round($setup.size / 1MB, 1)) MB)..."
-Invoke-WebRequest $setup.browser_download_url -OutFile $tmp
+Paso 2 'Instalando TecBot'
+# El instalador viene dentro del repositorio clonado (carpeta installer/).
+$setup = Get-ChildItem (Join-Path $PSScriptRoot 'installer') -Filter 'TecBot_*_x64-setup.exe' -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
+if (-not $setup) { throw "No se encontro installer\TecBot_*_x64-setup.exe. Clona el repositorio completo: git clone https://github.com/$repo" }
+Write-Host "  $($setup.Name) ($([math]::Round($setup.Length / 1MB, 1)) MB)"
 Write-Host '  Instalando (sin permisos de administrador)...'
-Start-Process $tmp -ArgumentList '/S' -Wait
-Remove-Item $tmp -Force
+Start-Process $setup.FullName -ArgumentList '/S' -Wait
 if (-not (Test-Path (Join-Path $dir 'tecbot.exe'))) { throw "La instalacion fallo: no existe $dir\tecbot.exe" }
 $path = [Environment]::GetEnvironmentVariable('Path', 'User')
 if (($path -split ';') -notcontains $dir) {
     [Environment]::SetEnvironmentVariable('Path', "$path;$dir".Trim(';'), 'User')
     $env:Path += ";$dir"
 }
-Write-Host "  OK  TecBot $($rel.tag_name) instalado en $dir" -ForegroundColor Green
+Write-Host "  OK  TecBot instalado en $dir" -ForegroundColor Green
 
 Paso 3 'IA local (opcional)'
 $llamaListo = $false
 if (-not $rec) {
     Write-Host '  Se omite: tu equipo no tiene memoria suficiente para un modelo de lenguaje.' -ForegroundColor DarkGray
+} elseif ($SinIA) {
+    Write-Host '  Se omite (-SinIA). Puedes activarla despues con: tecbot-cli --iniciar-ia' -ForegroundColor DarkGray
 } else {
     $llama = Buscar-Llama
     if (-not $llama -and (Preguntar 'llama.cpp no esta instalado. ¿Instalarlo con winget?')) {
