@@ -39,15 +39,21 @@ pub fn nombre_corto(modelo: &str) -> String {
 
 impl Llm {
     /// Pregunta al LLM. `contexto` son las reglas más parecidas (RAG simple) para que no invente.
-    pub fn chat(&self, pregunta: &str, contexto: &str) -> Result<String, String> {
+    pub fn chat(&self, pregunta: &str, contexto: &str, historial: &[(String, String)]) -> Result<String, String> {
         let sistema = format!(
             "Eres TecBot, un asistente de soporte técnico de computadoras. Responde SIEMPRE en español, \
              breve (máximo 6 líneas), con pasos numerados. Si la pregunta no es de computadoras, dilo amablemente.\n\
              Conocimiento de referencia (úsalo si aplica):\n{contexto}"
         );
+        let mut mensajes = vec![json!({"role": "system", "content": sistema})];
+        for (q, a) in historial {
+            mensajes.push(json!({"role": "user", "content": q}));
+            mensajes.push(json!({"role": "assistant", "content": a}));
+        }
+        mensajes.push(json!({"role": "user", "content": pregunta}));
         let body = json!({
             "model": self.modelo,
-            "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": pregunta}],
+            "messages": mensajes,
             "max_tokens": 350,
             "temperature": 0.3
         });

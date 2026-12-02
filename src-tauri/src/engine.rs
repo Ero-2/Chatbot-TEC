@@ -17,6 +17,13 @@ pub struct Rule {
     pub tema: String,
     pub si: Vec<String>,
     pub entonces: String,
+    /// Peso de la regla al desempatar: saludo y despedida valen menos que un problema real.
+    #[serde(default = "uno")]
+    pub peso: f32,
+}
+
+fn uno() -> f32 {
+    1.0
 }
 
 #[derive(Serialize, Clone, Default)]
@@ -35,6 +42,8 @@ pub struct Engine {
     net: Mlp,
     pub llm: Option<Llm>,
     last: Option<Reply>,
+    /// Últimos intercambios (pregunta, respuesta) que se le pasan al LLM como contexto.
+    hist: Vec<(String, String)>,
 }
 
 /// Quita acentos, pasa a minúsculas y separa en palabras (hechos de la memoria de trabajo).
@@ -69,7 +78,7 @@ impl Engine {
             }
         }
         let net = Mlp::train(&data, rules.len(), Hyper::default(), 42);
-        Engine { rules, data, net, llm: None, last: None }
+        Engine { rules, data, net, llm: None, last: None, hist: vec![] }
     }
 
     pub fn ask(&mut self, input: &str) -> Reply {
@@ -79,6 +88,10 @@ impl Engine {
             return self.explain();
         }
         let reply = self.por_reglas(&hechos).or_else(|| self.por_red(input)).unwrap_or_else(|| self.por_llm(input));
+        self.hist.push((input.to_string(), reply.texto.clone()));
+        if self.hist.len() > 3 {
+            self.hist.remove(0);
+        }
         self.last = Some(reply.clone());
         reply
     }
@@ -89,7 +102,7 @@ impl Engine {
             .rules
             .iter()
             .map(|r| (r, r.si.iter().filter(|c| hechos.contains(c)).cloned().collect::<Vec<_>>()))
-            .max_by_key(|(_, m)| m.len())?;
+            .max_by(|a, b| (a.1.len() as f32 * a.0.peso).total_cmp(&(b.1.len() as f32 * b.0.peso)))?;
         (!m.is_empty()).then(|| Reply {
             texto: r.entonces.clone(),
             regla: Some(format!("{} ({})", r.id, r.tema)),
@@ -126,7 +139,7 @@ impl Engine {
         let mut probs: Vec<(usize, f32)> = self.net.probs(&features(input)).into_iter().enumerate().collect();
         probs.sort_by(|a, b| b.1.total_cmp(&a.1));
         let contexto: String = probs.iter().take(2).map(|(c, _)| format!("[{}] {}\n", self.rules[*c].tema, self.rules[*c].entonces)).collect();
-        match llm.chat(input, &contexto) {
+        match llm.chat(input, &contexto, &self.hist) {
             Ok(texto) => Reply { texto, regla: Some(format!("{} · {}", llm.servidor, llm.modelo)), hechos: vec![llm::nombre_corto(&llm.modelo)], fuente: "LLM".into(), ..Default::default() },
             Err(_) => {
                 self.llm = None; // el servidor se cayó; se vuelve a buscar en la próxima pregunta
@@ -203,5 +216,13 @@ mod tests {
             assert!(r.regla.as_deref().unwrap().starts_with(regla), "{frase} -> {:?}", r.regla);
         }
         assert!(e.ask("¿por qué?").texto.contains("red neuronal"));
+    }
+
+    #[test]
+    fn el_saludo_no_tapa_el_problema_y_hay_reglas_nuevas() {
+        let mut e = engine();
+        assert!(e.ask("hola, no tengo internet").regla.unwrap().starts_with("R2"));
+        assert!(e.ask("mi teclado no escribe").regla.unwrap().starts_with("R11"));
+        assert!(e.ask("el bluetooth no se activa").regla.unwrap().starts_with("R14"));
     }
 }
