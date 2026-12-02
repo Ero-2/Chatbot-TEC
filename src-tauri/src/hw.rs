@@ -110,6 +110,9 @@ pub fn grado(veredicto: &str, tokens_s: f32) -> char {
     }
 }
 
+/// VRAM que Windows y el contexto del modelo ocupan además de los pesos; sin ella llama.cpp falla con OutOfDeviceMemory.
+const MARGEN_VRAM_GB: f32 = 0.8;
+
 /// Decide el nivel de IA y evalúa cada modelo del catálogo para este equipo.
 pub fn recommend(hw: &Hardware) -> Recomendacion {
     let vram = hw.gpus.iter().filter(|g| g.dedicada).map(|g| g.vram_gb).fold(0.0, f32::max);
@@ -117,7 +120,7 @@ pub fn recommend(hw: &Hardware) -> Recomendacion {
     let modelos: Vec<Modelo> = CATALOGO
         .iter()
         .map(|&(nombre, parametros, repo, necesita_gb)| {
-            let veredicto = if necesita_gb <= vram { "GPU" } else if necesita_gb <= ram_libre { "CPU" } else { "No" };
+            let veredicto = if necesita_gb + MARGEN_VRAM_GB <= vram { "GPU" } else if necesita_gb <= ram_libre { "CPU" } else { "No" };
             let tokens_s = velocidad(veredicto, necesita_gb);
             Modelo { nombre, parametros, repo, necesita_gb, veredicto, grado: grado(veredicto, tokens_s), tokens_s }
         })
@@ -167,6 +170,8 @@ mod tests {
         let r = recommend(&hw(16.0, 0.0));
         assert_eq!((r.nivel, r.modelo.unwrap().parametros), (2, "3B"));
         assert_eq!(recommend(&hw(4.0, 0.0)).nivel, 1);
+        let r = recommend(&hw(16.0, 4.0)); // 4 GB: Phi 3.5 (3.4 GB) no cabe con margen, Llama 3B sí
+        assert_eq!(r.modelo.unwrap().parametros, "3B");
         let r = recommend(&hw(16.0, 8.0));
         assert_eq!(r.modelos[0].grado, 'S'); // 1B en GPU
         assert_eq!(r.modelos.last().unwrap().grado, 'F'); // 70B no cabe

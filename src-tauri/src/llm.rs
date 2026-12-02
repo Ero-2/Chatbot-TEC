@@ -42,7 +42,7 @@ impl Llm {
     pub fn chat(&self, pregunta: &str, contexto: &str, historial: &[(String, String)]) -> Result<String, String> {
         let sistema = format!(
             "Eres TecBot, un asistente de soporte técnico de computadoras. Responde SIEMPRE en español, \
-             breve (máximo 6 líneas), con pasos numerados. Si la pregunta no es de computadoras, dilo amablemente.\n\
+             breve (máximo 6 líneas), con pasos numerados, sin introducción ni conclusión. Si la pregunta no es de computadoras, dilo amablemente.\n\
              Conocimiento de referencia (úsalo si aplica):\n{contexto}"
         );
         let mut mensajes = vec![json!({"role": "system", "content": sistema})];
@@ -54,7 +54,7 @@ impl Llm {
         let body = json!({
             "model": self.modelo,
             "messages": mensajes,
-            "max_tokens": 350,
+            "max_tokens": 250,
             "temperature": 0.3
         });
         let v: Value = agent(120)
